@@ -491,19 +491,19 @@ const MAPS = [
     callouts: [
       { floor: '1F', room: 'Waiting Room', desc: 'Waiting room, bomb site' },
       { floor: '1F', room: 'Cafeteria', desc: 'Cafeteria' },
-      { floor: '2F', room: 'Commander\'s Office', desc: 'Commander\'s office, bomb site' },
+      { floor: '2F', room: "Commander's Office", desc: "Commander's office, bomb site" },
       { floor: '2F', room: 'Bathroom', desc: 'Bathroom' },
       { floor: '2F', room: 'Dormitory', desc: 'Dormitory' },
       { floor: '2F', room: 'Games Room', desc: 'Games room' },
       { floor: '1F', room: 'Waiting Room Door', desc: 'Close angle on door frame, shoulder only', tags: ['angle'] },
-      { floor: '2F', room: 'Commander\'s Corner', desc: 'Off-angle from corner, not center', tags: ['angle'] },
+      { floor: '2F', room: "Commander's Corner", desc: 'Off-angle from corner, not center', tags: ['angle'] },
       { floor: '2F', room: 'Dormitory Hold', desc: 'Deep hold, let attacker enter', tags: ['angle'] },
       { floor: '1F', room: 'Waiting Room Walls', desc: 'Reinforce wall to Cafeteria and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
-      { floor: '2F', room: 'Commander\'s Office Walls', desc: 'Reinforce wall to Bathroom and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '2F', room: "Commander's Office Walls", desc: 'Reinforce wall to Bathroom and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
       { floor: '2F', room: 'Dormitory Walls', desc: 'Reinforce wall to Games Room and the wall to stairs; leave the wall to Bathroom soft for rotates', tags: ['reinforce'] },
       { floor: '1F', room: 'Cafeteria Walls', desc: 'Reinforce wall to Waiting Room and the exterior wall; reinforce the hatch above', tags: ['reinforce'] },
       { floor: '1F', room: 'Waiting Room → Cafeteria', desc: 'Rotate through Cafeteria into Waiting Room; use the soft wall for a rotate hole', tags: ['rotate'] },
-      { floor: '2F', room: 'Commander\'s → Bathroom', desc: 'Rotate through Bathroom into Commander\'s Office; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: '2F', room: "Commander's → Bathroom", desc: "Rotate through Bathroom into Commander's Office; use the stairs for floor-to-floor", tags: ['rotate'] },
       { floor: '2F', room: 'Dormitory → Games Room', desc: 'Rotate from Dormitory into Games Room; keep the office door open for retake', tags: ['rotate'] },
     ]
   },
@@ -552,27 +552,37 @@ const MAPS = [
   },
 ];
 
-// Optional remote images (originals from your file; untested). Local files are tried first.
-const REMOTE_IMG = {
-  clubhouse: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/1vCw5eD2XzxZlv6Au1gtui/baeebaa75cd672e0af8f9f624cf61bde/r6-maps-clubhouse.jpg',
-  kafe: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/2nIuPSHvbM57TK90VSwBEm/70144ada56cf1ba72103aeb4ece9ed1a/r6-maps-kafe.jpg',
-  oregon: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/Z9a0gU7iR0vfcbXtoJUOW/42ad6aabbd189fbcd74c497627f1624e/r6-maps-oregon.jpg'
-};
-
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const search = q => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q);
 
 // Generated fallback tile, used whenever an image file is missing
 function placeholder(title, sub) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#1a1a1a"/><path d="M0 90H320M160 0V180" stroke="#262626"/><rect x="60" y="40" width="200" height="100" fill="none" stroke="#f5a623" stroke-opacity=".5" stroke-dasharray="6 5"/><text x="160" y="92" text-anchor="middle" fill="#f5a623" font-family="Segoe UI,Arial" font-size="20" font-weight="700">${esc(title)}</text><text x="160" y="116" text-anchor="middle" fill="#777" font-family="Segoe UI,Arial" font-size="12">${esc(sub)}</text></svg>`;
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180"><rect width="320" height="180" fill="#1a1a1a"/><path d="M0 90H320M160 0V180" stroke="#262626"/><rect x="60" y="40" width="200" height="100" fill="none" stroke="#f5a623" stroke-opacity=".5" stroke-dasharray="6 5"/><text x="160" y="92" text-anchor="middle" fill="#f5a623" font-family="Segoe UI,Arial" font-size="20" font-weight="700">${esc(title)}</text><text x="160" y="116" text-anchor="middle" fill="#777" font-family="Segoe UI,Arial" font-size="12">${esc(sub)}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-// Try each source in order, then the placeholder
+
+// Try each source in order; if all fail, use the fallback. Guard against missing img.
 function loadChain(img, sources, fallback) {
+  if (!img) return;
   let i = 0;
-  img.onerror = () => { i < sources.length ? img.src = sources[i++] : (img.onerror = null, img.src = fallback); };
-  img.onerror();
+  const tryNext = () => {
+    if (i < sources.length) {
+      img.src = sources[i++];
+    } else {
+      img.onerror = null;
+      img.src = fallback;
+    }
+  };
+  img.onerror = tryNext;
+  // Kick off the first source (or go straight to fallback if none)
+  if (sources.length === 0) {
+    img.onerror = null;
+    img.src = fallback;
+  } else {
+    img.src = sources[0];
+    i = 1;
+  }
 }
 
 const tabsEl = document.getElementById('tabs');
@@ -601,7 +611,7 @@ MAPS.forEach((map, index) => {
   `;
   panel.appendChild(header);
   loadChain(header.querySelector('img'),
-    [`images/maps/${map.id}.jpg`, `images/maps/${map.id}.png`, ...(REMOTE_IMG[map.id] ? [REMOTE_IMG[map.id]] : [])],
+    [`images/maps/${map.id}.jpg`, `images/maps/${map.id}.png`],
     placeholder(map.name, 'Add images/maps/' + map.id + '.jpg'));
 
   const floors = [...new Set(map.callouts.map(c => c.floor))];
