@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R6S Ranked Map Callouts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: #0d0d0d;
+    color: #e0e0e0;
+    padding: 20px;
+  }
+  h1 {
+    text-align: center;
+    color: #f5a623;
+    margin-bottom: 8px;
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    margin-bottom: 24px;
+    font-size: 0.9rem;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    background: #1e1e1e;
+    color: #ccc;
+    border: 1px solid #333;
+    padding: 10px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tab-btn:hover {
+    background: #2a2a2a;
+    border-color: #f5a623;
+    color: #fff;
+  }
+  .tab-btn.active {
+    background: #f5a623;
+    color: #111;
+    border-color: #f5a623;
+  }
+  .map-panel {
+    display: none;
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #141414;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #2a2a2a;
+  }
+  .map-panel.active {
+    display: block;
+  }
+  .map-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .map-header img {
+    width: 180px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #222;
+  }
+  .map-header .map-title {
+    font-size: 1.6rem;
+    color: #f5a623;
+    font-weight: 700;
+  }
+  .map-header .map-sub {
+    color: #888;
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 0 20px 16px;
+    font-size: 0.75rem;
+    color: #888;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .callout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    padding: 20px;
+  }
+  .callout-card {
+    background: #1c1c1c;
+    border: 1px solid #2e2e2e;
+    border-radius: 8px;
+    padding: 14px 16px;
+    transition: border-color 0.2s;
+  }
+  .callout-card:hover {
+    border-color: #f5a623;
+  }
+  .callout-card .room {
+    font-weight: 700;
+    color: #fff;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+  }
+  .callout-card .desc {
+    color: #999;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  .callout-card .floor-tag {
+    display: inline-block;
+    background: #2a2a2a;
+    color: #f5a623;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-left: 4px;
+    font-weight: 700;
+    vertical-align: middle;
+    letter-spacing: 0.4px;
+  }
+  .tag-angle { background: #1f3a1f; color: #7ecf7e; }
+  .tag-reinforce { background: #1f2a3a; color: #7eb8f5; }
+  .tag-rotate { background: #3a2a1f; color: #f5b87e; }
+  .placeholder-note {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 0.8rem;
+    text-align: center;
+    border-top: 1px solid #222;
+  }
+  .placeholder-note a {
+    color: #f5a623;
+  }
+</style>
+</head>
+<body>
+
+<h1>RAINBOW SIX SIEGE · RANKED CALLOUTS</h1>
+<p class="subtitle">Current ranked pool · Click a map tab · Tags: ANGLE / REINFORCE / ROTATE</p>
+
+<div class="tabs" id="tabs"></div>
+<div id="panels"></div>
+
+<script>
+const MAPS = [
+  {
+    id: 'bank',
+    name: 'Bank',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/4nnjapa3L8Rn2JwCHAq919/988e74cd8ff447619a0f1a77c59e0e64/r6s-maps-header-oregon.jpg',
+    callouts: [
+      { floor: 'B1', room: 'Lockers / Vault', desc: 'Basement vault area, common callout "Lockers"' },
+      { floor: 'B1', room: 'CCTV', desc: 'Basement CCTV room, near vault entrance' },
+      { floor: 'B1', room: 'Garage', desc: 'Basement garage, main vehicle entrance' },
+      { floor: '1F', room: 'Lobby', desc: 'First floor main lobby' },
+      { floor: '1F', room: 'ATMs', desc: 'ATM area near lobby' },
+      { floor: '1F', room: 'Tellers', desc: 'Teller counters, bomb site' },
+      { floor: '1F', room: 'Open Area', desc: 'Open office space, bomb site' },
+      { floor: '2F', room: 'CEO', desc: 'Top floor CEO office, bomb site' },
+      { floor: '2F', room: 'Archives', desc: 'Second floor archives' },
+      { floor: '2F', room: 'Skylight', desc: 'Area under skylight' },
+      { floor: '1F', room: 'Lobby Doorway', desc: 'Close angle hugging wall next to doorway, minimal exposure', tags: ['angle'] },
+      { floor: '2F', room: 'CEO Desk', desc: 'Off-angle behind desk, not centered on door', tags: ['angle'] },
+      { floor: 'B1', room: 'Vault Corner', desc: 'Deep corner hold, let attacker enter before peeking', tags: ['angle'] },
+      { floor: '1F', room: 'Open Area Walls', desc: 'Reinforce the two walls facing Lobby and ATMs; leave one soft wall for rotates', tags: ['reinforce'] },
+      { floor: '1F', room: 'Tellers Walls', desc: 'Reinforce wall to Open Area and the wall to Lobby; hatch above is a priority', tags: ['reinforce'] },
+      { floor: 'B1', room: 'Vault Walls', desc: 'Reinforce wall to CCTV and the garage-facing wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: '2F', room: 'CEO Walls', desc: 'Reinforce wall to Archives and the skylight-facing wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '1F', room: 'Lobby → Open Area', desc: 'Rotate through Lobby doorway into Open Area; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: 'B1', room: 'CCTV → Vault', desc: 'Rotate through CCTV into Vault; keep the CCTV door open for fast retake', tags: ['rotate'] },
+      { floor: '2F', room: 'CEO → Archives', desc: 'Rotate through Archives into CEO; use the archives stairs for floor-to-floor', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'border',
+    name: 'Border',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/4nnjapa3L8Rn2JwCHAq919/988e74cd8ff447619a0f1a77c59e0e64/r6s-maps-header-oregon.jpg',
+    callouts: [
+      { floor: '1F', room: 'Tellers', desc: 'First floor teller area' },
+      { floor: '1F', room: 'Supply', desc: 'Supply room' },
+      { floor: '1F', room: 'Customs', desc: 'Customs inspection area' },
+      { floor: '1F', room: 'Workshop', desc: 'Workshop, bomb site' },
+      { floor: '2F', room: 'Armory', desc: 'Second floor armory, key site' },
+      { floor: '2F', room: 'Archives', desc: 'Second floor archives' },
+      { floor: '2F', room: 'Balcony', desc: 'Armory balcony, common head-glitch spot', tags: ['angle'] },
+      { floor: '2F', room: 'Armory Door', desc: 'Close hold on door frame, shoulder peek only', tags: ['angle'] },
+      { floor: '1F', room: 'Customs Corner', desc: 'Off-angle from corner, not center of room', tags: ['angle'] },
+      { floor: '2F', room: 'Armory Walls', desc: 'Reinforce wall to Archives and the balcony wall; reinforce the hatch above Armory', tags: ['reinforce'] },
+      { floor: '1F', room: 'Workshop Walls', desc: 'Reinforce wall to Customs and the exterior wall; leave the wall to Supply soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Archives Walls', desc: 'Reinforce wall to Armory and the wall to the stairs; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '2F', room: 'Armory → Archives', desc: 'Rotate through Archives into Armory; use the archives stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: '1F', room: 'Customs → Workshop', desc: 'Rotate through Customs into Workshop; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '2F', room: 'Balcony → Armory', desc: 'Rotate from Balcony into Armory via the window; keep the balcony door open', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'chalet',
+    name: 'Chalet',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/2nIuPSHvbM57TK90VSwBEm/70144ada56cf1ba72103aeb4ece9ed1a/r6-maps-kafe.jpg',
+    callouts: [
+      { floor: 'B1', room: 'Wine Cellar', desc: 'Basement wine cellar, bomb site' },
+      { floor: 'B1', room: 'Snowmobile', desc: 'Snowmobile garage area' },
+      { floor: '1F', room: 'Kitchen', desc: 'First floor kitchen' },
+      { floor: '1F', room: 'Trophy', desc: 'Trophy room, bomb site' },
+      { floor: '1F', room: 'Fireplace', desc: 'Fireplace area, bomb site' },
+      { floor: '2F', room: 'Master Bedroom', desc: 'Second floor master bedroom' },
+      { floor: '2F', room: 'Office', desc: 'Second floor office' },
+      { floor: '2F', room: 'Library', desc: 'Second floor library, bomb site' },
+      { floor: '2F', room: 'Piano', desc: 'Piano room, common callout' },
+      { floor: '2F', room: 'Mezzanine', desc: 'Mezzanine, common callout "Mezz"' },
+      { floor: '1F', room: 'Fireplace Hold', desc: 'Off-angle beside fireplace, not directly in front', tags: ['angle'] },
+      { floor: '2F', room: 'Library Stairs', desc: 'Hold from stairs above, attacker must look up', tags: ['angle'] },
+      { floor: 'B1', room: 'Wine Cellar Door', desc: 'Close angle on door frame, minimal hitbox', tags: ['angle'] },
+      { floor: 'B1', room: 'Wine Cellar Walls', desc: 'Reinforce wall to Snowmobile and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Trophy Walls', desc: 'Reinforce wall to Kitchen and Fireplace; leave the wall to the stairs soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Library Walls', desc: 'Reinforce wall to Office and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '1F', room: 'Kitchen → Trophy', desc: 'Rotate through Kitchen into Trophy; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '2F', room: 'Library → Office', desc: 'Rotate through Office into Library; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: 'B1', room: 'Snowmobile → Wine Cellar', desc: 'Rotate from Snowmobile into Wine Cellar; keep the garage door open for retake', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'clubhouse',
+    name: 'Clubhouse',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/1vCw5eD2XzxZlv6Au1gtui/baeebaa75cd672e0af8f9f624cf61bde/r6-maps-clubhouse.jpg',
+    callouts: [
+      { floor: 'B1', room: 'Church', desc: 'Basement church, bomb site' },
+      { floor: 'B1', room: 'Arsenal', desc: 'Basement arsenal' },
+      { floor: '1F', room: 'Bar', desc: 'First floor bar' },
+      { floor: '1F', room: 'CCTV', desc: 'First floor CCTV room, bomb site' },
+      { floor: '1F', room: 'Cash', desc: 'Cash room, bomb site' },
+      { floor: '1F', room: 'Stock', desc: 'Stock room' },
+      { floor: '1F', room: 'Construction', desc: 'Construction area' },
+      { floor: '2F', room: 'Bedroom', desc: 'Second floor bedroom' },
+      { floor: '2F', room: 'Gym', desc: 'Second floor gym, bomb site' },
+      { floor: '2F', room: 'Logistics', desc: 'Logistics room' },
+      { floor: '1F', room: 'CCTV Door', desc: 'Close angle hugging door frame, head-glitch', tags: ['angle'] },
+      { floor: '2F', room: 'Gym Window', desc: 'Off-angle from window, not centered', tags: ['angle'] },
+      { floor: 'B1', room: 'Church Corner', desc: 'Deep corner hold, let attacker commit', tags: ['angle'] },
+      { floor: '1F', room: 'CCTV Walls', desc: 'Reinforce wall to Cash and the exterior wall; reinforce hatch above CCTV', tags: ['reinforce'] },
+      { floor: '1F', room: 'Cash Walls', desc: 'Reinforce wall to CCTV and the wall to Bar; leave the wall to Stock soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Gym Walls', desc: 'Reinforce wall to Bedroom and the exterior wall; deny vertical from roof hatch', tags: ['reinforce'] },
+      { floor: 'B1', room: 'Church Walls', desc: 'Reinforce wall to Arsenal and the exterior wall; reinforce the hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'CCTV → Cash', desc: 'Rotate through Cash into CCTV; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '2F', room: 'Gym → Bedroom', desc: 'Rotate through Bedroom into Gym; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: 'B1', room: 'Arsenal → Church', desc: 'Rotate from Arsenal into Church; keep the garage door open for retake', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'consulate',
+    name: 'Consulate',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/4nnjapa3L8Rn2JwCHAq919/988e74cd8ff447619a0f1a77c59e0e64/r6s-maps-header-oregon.jpg',
+    callouts: [
+      { floor: 'B1', room: 'Garage', desc: 'Basement garage' },
+      { floor: 'B1', room: 'Cafeteria', desc: 'Basement cafeteria' },
+      { floor: '1F', room: 'Tellers', desc: 'First floor tellers, bomb site' },
+      { floor: '1F', room: 'Lobby', desc: 'First floor lobby' },
+      { floor: '1F', room: 'Piano', desc: 'Piano room, bomb site' },
+      { floor: '1F', room: 'Visa', desc: 'Visa area' },
+      { floor: '2F', room: 'Meeting', desc: 'Second floor meeting room, bomb site' },
+      { floor: '2F', room: 'CEO', desc: 'CEO office' },
+      { floor: '2F', room: 'Yellow Stairs', desc: 'Yellow stairs, key rotation' },
+      { floor: '2F', room: 'Spiral Stairs', desc: 'Spiral staircase' },
+      { floor: '1F', room: 'Piano Door', desc: 'Close angle on door frame, shoulder only', tags: ['angle'] },
+      { floor: '2F', room: 'Yellow Stairs Top', desc: 'Hold from above, attacker must clear floor first', tags: ['angle'] },
+      { floor: '1F', room: 'Lobby Corner', desc: 'Off-angle from corner, not center', tags: ['angle'] },
+      { floor: '1F', room: 'Tellers Walls', desc: 'Reinforce wall to Lobby and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Piano Walls', desc: 'Reinforce wall to Visa and the wall to Lobby; leave the wall to the stairs soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Meeting Walls', desc: 'Reinforce wall to CEO and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '2F', room: 'CEO Walls', desc: 'Reinforce wall to Meeting and the wall to Yellow Stairs; reinforce the hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Lobby → Piano', desc: 'Rotate through Lobby into Piano; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '2F', room: 'Meeting → CEO', desc: 'Rotate through CEO into Meeting; use Yellow Stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: '2F', room: 'Yellow Stairs → Spiral Stairs', desc: 'Rotate between Yellow and Spiral stairs; keep both stairwells open', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'kafe',
+    name: 'Kafe Dostoyevsky',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/2nIuPSHvbM57TK90VSwBEm/70144ada56cf1ba72103aeb4ece9ed1a/r6-maps-kafe.jpg',
+    callouts: [
+      { floor: '1F', room: 'Bakery', desc: 'First floor bakery' },
+      { floor: '1F', room: 'Prep Room', desc: 'Prep room' },
+      { floor: '1F', room: 'Bar', desc: 'First floor bar' },
+      { floor: '2F', room: 'Piano Room', desc: 'Second floor piano room, bomb site' },
+      { floor: '2F', room: 'Cigar Lounge', desc: 'Cigar lounge' },
+      { floor: '2F', room: 'Fireplace', desc: 'Fireplace hall, bomb site' },
+      { floor: '2F', room: 'Reading', desc: 'Reading room, common callout "Pixel" nearby' },
+      { floor: '3F', room: 'Freezer', desc: 'Third floor freezer' },
+      { floor: '3F', room: 'Mining', desc: 'Mining room' },
+      { floor: '3F', room: 'Train', desc: 'Train room, bomb site' },
+      { floor: '2F', room: 'Piano Door', desc: 'Close angle on door frame, minimal exposure', tags: ['angle'] },
+      { floor: '3F', room: 'Cigar Balcony', desc: 'Off-angle from balcony, not center', tags: ['angle'] },
+      { floor: '2F', room: 'White Corridor', desc: 'Hold deep in corridor, let attacker enter', tags: ['angle'] },
+      { floor: '2F', room: 'Piano Room Walls', desc: 'Reinforce wall to Reading and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: '2F', room: 'Fireplace Walls', desc: 'Reinforce wall to Cigar Lounge and the wall to White Corridor; leave the wall to stairs soft for rotates', tags: ['reinforce'] },
+      { floor: '3F', room: 'Train Walls', desc: 'Reinforce wall to Mining and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '1F', room: 'Bakery Walls', desc: 'Reinforce wall to Prep Room and the exterior wall; reinforce the hatch above', tags: ['reinforce'] },
+      { floor: '2F', room: 'Piano → Reading', desc: 'Rotate through Reading into Piano; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '3F', room: 'Train → Mining', desc: 'Rotate through Mining into Train; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: '2F', room: 'Cigar → Fireplace', desc: 'Rotate from Cigar Lounge into Fireplace; keep the balcony door open for retake', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'oregon',
+    name: 'Oregon',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/Z9a0gU7iR0vfcbXtoJUOW/42ad6aabbd189fbcd74c497627f1624e/r6-maps-oregon.jpg',
+    callouts: [
+      { floor: 'B1', room: 'Freezer', desc: 'Basement freezer, bomb site' },
+      { floor: 'B1', room: 'Laundry', desc: 'Basement laundry, bomb site' },
+      { floor: '1F', room: 'Kitchen', desc: 'First floor kitchen' },
+      { floor: '1F', room: 'Dining', desc: 'First floor dining hall' },
+      { floor: '1F', room: 'Meeting', desc: 'Meeting hall' },
+      { floor: '2F', room: 'Dorms', desc: 'Second floor dorms, bomb site' },
+      { floor: '2F', room: 'Attic', desc: 'Attic' },
+      { floor: '2F', room: 'Big Tower', desc: 'Big tower' },
+      { floor: '2F', room: 'Small Tower', desc: 'Small tower' },
+      { floor: '1F', room: 'Kitchen Door', desc: 'Close angle on door frame, shoulder peek', tags: ['angle'] },
+      { floor: '2F', room: 'Attic Hatch', desc: 'Hold from above hatch, attacker must look up', tags: ['angle'] },
+      { floor: 'B1', room: 'Freezer Corner', desc: 'Deep corner hold, let attacker commit', tags: ['angle'] },
+      { floor: 'B1', room: 'Freezer Walls', desc: 'Reinforce wall to Laundry and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: 'B1', room: 'Laundry Walls', desc: 'Reinforce wall to Freezer and the wall to stairs; leave the wall to garage soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Dorms Walls', desc: 'Reinforce wall to Attic and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '1F', room: 'Kitchen Walls', desc: 'Reinforce wall to Dining and the exterior wall; reinforce the hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Kitchen → Dining', desc: 'Rotate through Dining into Kitchen; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '2F', room: 'Dorms → Attic', desc: 'Rotate through Attic into Dorms; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: '2F', room: 'Big Tower → Small Tower', desc: 'Rotate between Big and Small Tower; keep both tower doors open', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'nighthaven',
+    name: 'Nighthaven Labs',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/4nnjapa3L8Rn2JwCHAq919/988e74cd8ff447619a0f1a77c59e0e64/r6s-maps-header-oregon.jpg',
+    callouts: [
+      { floor: '1F', room: 'Control', desc: 'First floor control room, bomb site' },
+      { floor: '1F', room: 'Storage', desc: 'First floor storage, bomb site' },
+      { floor: '2F', room: 'Command Center', desc: 'Command center' },
+      { floor: '2F', room: 'Server', desc: 'Server room' },
+      { floor: '2F', room: 'IT', desc: 'IT room' },
+      { floor: '2F', room: 'Break Room', desc: 'Break room' },
+      { floor: '2F', room: 'Connector', desc: 'Connector corridor' },
+      { floor: '3F', room: 'Rafters', desc: 'Top floor rafters' },
+      { floor: '3F', room: 'Meeting', desc: 'High floor meeting room' },
+      { floor: '2F', room: 'Server Door', desc: 'Close angle on door frame, minimal hitbox', tags: ['angle'] },
+      { floor: '3F', room: 'Rafters Hold', desc: 'Hold from above, attacker must clear floor first', tags: ['angle'] },
+      { floor: '1F', room: 'Control Corner', desc: 'Off-angle from corner, not center', tags: ['angle'] },
+      { floor: '1F', room: 'Control Walls', desc: 'Reinforce wall to Storage and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Storage Walls', desc: 'Reinforce wall to Control and the wall to Connector; leave the wall to stairs soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Server Walls', desc: 'Reinforce wall to IT and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: '3F', room: 'Rafters Walls', desc: 'Reinforce wall to Meeting and the exterior wall; reinforce the hatch above', tags: ['reinforce'] },
+      { floor: '2F', room: 'Server → IT', desc: 'Rotate through IT into Server; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '3F', room: 'Rafters → Meeting', desc: 'Rotate through Meeting into Rafters; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: '1F', room: 'Control → Storage', desc: 'Rotate through Storage into Control; keep the connector door open for retake', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'calypso',
+    name: 'Calypso Casino',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/4nnjapa3L8Rn2JwCHAq919/988e74cd8ff447619a0f1a77c59e0e64/r6s-maps-header-oregon.jpg',
+    callouts: [
+      { floor: 'B1', room: 'CCTV', desc: 'Basement CCTV area' },
+      { floor: 'B1', room: 'Vault Checkpoint', desc: 'Vault checkpoint' },
+      { floor: '1F', room: 'Blackjack', desc: 'Blackjack area, do not shorten to "casino"' },
+      { floor: '1F', room: 'Poker', desc: 'Poker area' },
+      { floor: '1F', room: 'Bar', desc: 'Bar area' },
+      { floor: '1F', room: 'Betting', desc: 'Betting area' },
+      { floor: '2F', room: 'Cigar Room', desc: 'Cigar room' },
+      { floor: '2F', room: 'Pool', desc: 'Pool area' },
+      { floor: '3F', room: 'Roulette', desc: 'Roulette area' },
+      { floor: '3F', room: 'Registration', desc: 'Registration area' },
+      { floor: '1F', room: 'Blackjack Door', desc: 'Close angle on door frame, shoulder only', tags: ['angle'] },
+      { floor: '2F', room: 'Cigar Corner', desc: 'Off-angle from corner, not center', tags: ['angle'] },
+      { floor: 'B1', room: 'Vault Door', desc: 'Deep hold, let attacker enter', tags: ['angle'] },
+      { floor: '1F', room: 'Blackjack Walls', desc: 'Reinforce wall to Poker and the exterior wall; reinforce hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Poker Walls', desc: 'Reinforce wall to Blackjack and the wall to Bar; leave the wall to Betting soft for rotates', tags: ['reinforce'] },
+      { floor: '2F', room: 'Cigar Room Walls', desc: 'Reinforce wall to Pool and the exterior wall; deny vertical from skylight', tags: ['reinforce'] },
+      { floor: 'B1', room: 'Vault Checkpoint Walls', desc: 'Reinforce wall to CCTV and the exterior wall; reinforce the hatch above', tags: ['reinforce'] },
+      { floor: '1F', room: 'Blackjack → Poker', desc: 'Rotate through Poker into Blackjack; use the soft wall for a rotate hole', tags: ['rotate'] },
+      { floor: '2F', room: 'Cigar → Pool', desc: 'Rotate through Pool into Cigar Room; use the stairs for floor-to-floor', tags: ['rotate'] },
+      { floor: 'B1', room: 'CCTV → Vault', desc: 'Rotate from CCTV into Vault; keep the vault door open for retake', tags: ['rotate'] },
+    ]
+  },
+  {
+    id: 'coastline',
+    name: 'Coastline',
+    img: 'https://staticctf.akamaized.net/J3yJr34U2pZ2Ieem48Dwy9uqj5PNUQTn/4nnjapa3L8Rn2JwCHAq919/988e74cd8ff447619a0f1a77c59e0e64/r6s-maps-header-oregon.jpg',
+    callouts: [
+      { floor: '1F', room: 'Kitchen', desc: 'First floor kitchen, bomb site' },
+      { floor: '1F', room: 'Service', desc: 'Service area' },
+      { floor: '1F', room: 'Hookah', desc: 'Hookah lounge, bomb site' },
+      { floor: '1F', room: 'Billiards', desc: 'Billiards room' },
+      { floor: '2F', room: 'VIP', desc: 'VIP room' },
+      { floor: '2F', room: 'Penthouse', desc: 'Penthouse' },
+      { floor: '2F', room: 'Theater', desc: 'Theater, bomb site' },
+      { floor: '2F', room: 'Aqua', desc: 'Aqua area' },
+      { floor: '1F', room: 'Kitchen Door', desc: 'Close angle on door frame,
